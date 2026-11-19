@@ -53,6 +53,7 @@ const isGuestClient = (client) => {
   const type = String(client.client_type || "").toUpperCase();
   const role = String(client.role || "").toUpperCase();
   const name = String(client.name || "").trim();
+  if (type && type !== "USER" && type !== "GUEST") return false;
   return (
     type === "GUEST" ||
     role === "GUEST" ||
