@@ -218,6 +218,8 @@ export function Sidebar({ collapsed, setCollapsed }) {
       title: "Advertisement/Announcement",
       items: [
         { icon: <MdReceiptLong />, label: "Advertisements", path: "/banners" },
+        { icon: <MdReceiptLong />, label: "Home Ads", path: "/home-ads" },
+        { icon: <MdReceiptLong />, label: "Screen Ads", path: "/screen-ads" },
         {
           icon: <MdAnnouncement />,
           label: "Announcement",

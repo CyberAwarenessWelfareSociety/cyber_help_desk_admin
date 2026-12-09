@@ -6,5 +6,7 @@ export const ROLES = {
   BANK: "BANK",           // Bank user
   COMPANY: "COMPANY",     // Company user
   ADMIN: "ADMIN",         // Admin
+  SUPER_ADMIN: "SUPER_ADMIN",
+  SUPERADMIN: "SUPERADMIN",
   SUBUSER: "SUBUSER"      // Sub User
 };

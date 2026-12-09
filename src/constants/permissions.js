@@ -1,8 +1,7 @@
 // constants/permissions.js
 import { ROLES } from "./Role";
 
-export const PERMISSIONS = {
-  [ROLES.ADMIN]: [
+const ADMIN_PATHS = [
     "/gps-track",
     "/insurance",
     "/mobile-missing-report",
@@ -34,6 +33,8 @@ export const PERMISSIONS = {
     "/api-hit-logs",
     "/override-price",
     "/banners",
+    "/home-ads",
+    "/screen-ads",
     "/announcement",
     "/payments",
     "/vandor-out-standing",
@@ -73,7 +74,12 @@ export const PERMISSIONS = {
     // "/utility-check",
     "/settings",
     "/logout",
-  ],
+];
+
+export const PERMISSIONS = {
+  [ROLES.ADMIN]: ADMIN_PATHS,
+  [ROLES.SUPER_ADMIN]: ADMIN_PATHS,
+  [ROLES.SUPERADMIN]: ADMIN_PATHS,
 
   [ROLES.POLICE]: [
     "/dashboard",

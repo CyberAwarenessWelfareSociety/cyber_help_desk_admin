@@ -12,6 +12,8 @@ import ClientWallets from "./pages/APIKey/ClientWallet";
 import ApiHitBalance from "./pages/APIKey/ApiHitBalance";
 import ApiUsesLog from "./pages/APIKey/ApiUsesLog";
 import Banners from "./pages/APIKey/Banner/Banners";
+import HomeAds from "./pages/HomeAds/HomeAds";
+import ScreenAds from "./pages/ScreenAds/ScreenAds";
 import Announcement from "./pages/APIKey/Announcement/Announcement";
 import ApiKeys from "./pages/APIKey/ApiKeys";
 import ApiHitLogs from "./pages/APIKey/ApiHitLogs";
@@ -97,7 +99,7 @@ function App() {
         <Route
           element={
             <PrivateRoute
-              allowedRoles={[ROLES.ADMIN, ROLES.POLICE, ROLES.USER]}
+              allowedRoles={[ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.SUPERADMIN, ROLES.POLICE, ROLES.USER]}
             />
           }
         >
@@ -129,6 +131,8 @@ function App() {
             <Route path="/accident-vehicle" element={<AccidentVehicle />} />
             <Route path="/complain" element={<Complain />} />
             <Route path="/banners" element={<Banners />} />
+            <Route path="/home-ads" element={<HomeAds />} />
+            <Route path="/screen-ads" element={<ScreenAds />} />
             <Route path="/api-logs" element={<Apilogs />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/wallet-balance" element={<WalletBalance />} />
