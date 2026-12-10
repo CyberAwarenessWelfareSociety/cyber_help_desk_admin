@@ -32,6 +32,7 @@ const BannerModal = ({ isOpen, onClose, onSubmit, type = 'add', loading, existin
   const [platforms, setPlatforms] = useState(() => getInitialPlatforms());
   const [targetUrl, setTargetUrl] = useState('');
   const [countryCode, setCountryCode] = useState('GLOBAL');
+  const [hideFromApp, setHideFromApp] = useState(false);
   const inputRef = useRef(null);
 
   useEffect(() => {
@@ -46,6 +47,7 @@ const BannerModal = ({ isOpen, onClose, onSubmit, type = 'add', loading, existin
       setPlatforms(getInitialPlatforms(existingImage));
       setTargetUrl(existingImage?.target_url || '');
       setCountryCode(existingImage?.country_code || 'GLOBAL');
+      setHideFromApp(existingImage?.is_active === false);
       setImage(null); // Reset uploaded image
     }
   }, [isOpen, type, existingImage]);
@@ -98,6 +100,7 @@ const BannerModal = ({ isOpen, onClose, onSubmit, type = 'add', loading, existin
       platforms,
       target_url: targetUrl.trim() || null,
       country_code: countryCode === 'GLOBAL' ? null : countryCode,
+      is_active: !hideFromApp,
     });
   };
 
@@ -218,6 +221,20 @@ const BannerModal = ({ isOpen, onClose, onSubmit, type = 'add', loading, existin
             onChange={e => setDisplayOrder(e.target.value)}
           />
         )}
+
+        <label className={styles.hideOption}>
+          <input
+            type="checkbox"
+            checked={hideFromApp}
+            onChange={(event) => setHideFromApp(event.target.checked)}
+          />
+          <span>
+            Hide from the mobile app
+            <span className={styles.platformHint}>
+              A hidden advertisement stays in this list and does not open in the app.
+            </span>
+          </span>
+        </label>
 
         <div className={styles.buttonGroup}>
           <button className={styles.cancelButton} onClick={onClose} disabled={loading}>

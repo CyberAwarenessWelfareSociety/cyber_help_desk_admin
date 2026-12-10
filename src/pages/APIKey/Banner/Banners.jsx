@@ -43,7 +43,7 @@ const Banners = () => {
 
   const getBanner = useCallback(async () => {
     try {
-      const params = { limit, page };
+      const params = { limit, page, includeHidden: "true" };
       if (countryFilter !== "ALL") params.country_code = countryFilter;
       const response = await api.get("/get-banner", { params });
       setBanners(response.data?.data || []);
@@ -69,7 +69,7 @@ const Banners = () => {
     return imageUrl;
   };
 
-  const handleAddBanner = async ({ image, display_order, placement, platforms, target_url, country_code }) => {
+  const handleAddBanner = async ({ image, display_order, placement, platforms, target_url, country_code, is_active }) => {
     if (!image) {
       toast.error("Please select an image");
       return;
@@ -87,6 +87,7 @@ const Banners = () => {
         platforms,
         target_url,
         country_code,
+        is_active: is_active !== false,
       };
 
       await api.post("/create-banner", payload);
@@ -124,7 +125,7 @@ const Banners = () => {
     setIsModalOpen(true);
   };
 
-  const handleUpdateBanner = async ({ image, display_order, placement, platforms, target_url, country_code }) => {
+  const handleUpdateBanner = async ({ image, display_order, placement, platforms, target_url, country_code, is_active }) => {
     if (!selectedImageData) {
       toast.error("No image selected for update");
       return;
@@ -147,6 +148,7 @@ const Banners = () => {
         platforms,
         target_url,
         country_code,
+        is_active: is_active !== false,
       };
 
       await api.put(`/update-banner/${selectedImageData.id}`, payload);
@@ -250,7 +252,14 @@ const Banners = () => {
         {banners.length > 0 ? (
           banners.map((img) => (
             <div key={img.id} className={styles.bannerCard}>
-              <img src={img.link} alt="Advertisement" className={styles.bannerImage} />
+              <img
+                src={img.link}
+                alt="Advertisement"
+                className={`${styles.bannerImage} ${img.is_active === false ? styles.bannerImageHidden : ""}`}
+              />
+              {img.is_active === false && (
+                <span className={styles.hiddenBadge}>Hidden from the app</span>
+              )}
               <span className={styles.placementBadge}>
                 {img.placement === "DISTRICT_SAFETY_FORCE"
                   ? "District Safety Force"
@@ -261,7 +270,9 @@ const Banners = () => {
               <span className={styles.countryBadge}>{countryLabel(img.country_code)}</span>
               <span className={styles.platformBadge}>{platformLabel(img)}</span>
               {img.target_url && (
-                <span className={styles.linkBadge}>Redirect enabled</span>
+                <span className={`${styles.linkBadge} ${img.is_active === false ? styles.linkBadgeLower : ""}`}>
+                  Redirect enabled
+                </span>
               )}
               <div className={styles.bannerActions}>
                 <button

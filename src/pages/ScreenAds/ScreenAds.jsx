@@ -299,7 +299,7 @@ const ScreenAds = () => {
                 </span>
                 <div className={styles.muted}>{ad.link || "No tap link"}</div>
                 <div className={styles.muted}>
-                  {ad.is_active ? "Enabled" : "Hidden"} · order {ad.display_order}
+                  {ad.is_active === false ? "Hidden from the app" : "Showing in the app"} · order {ad.display_order}
                 </div>
                 <div className={styles.actions}>
                   <button className={styles.edit} type="button" onClick={() => openEdit(ad)}>
@@ -419,10 +419,10 @@ const ScreenAds = () => {
             <label className={styles.check}>
               <input
                 type="checkbox"
-                checked={form.is_active}
-                onChange={(event) => setForm({ ...form, is_active: event.target.checked })}
+                checked={form.is_active === false}
+                onChange={(event) => setForm({ ...form, is_active: !event.target.checked })}
               />
-              Enabled
+              Hide from the mobile app
             </label>
             <div className={styles.modalActions}>
               <button className={styles.cancel} type="button" onClick={() => setOpen(false)}>

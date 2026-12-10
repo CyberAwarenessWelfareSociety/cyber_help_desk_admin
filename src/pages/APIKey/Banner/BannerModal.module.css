@@ -112,6 +112,23 @@
   font-size: 12px;
 }
 
+.hideOption {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 80%;
+  margin: 8px 0 16px;
+  color: #374151;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hideOption input {
+  margin-top: 3px;
+  accent-color: #2563eb;
+}
+
 .dropZone {
   width: 80%;
   height: 200px;
