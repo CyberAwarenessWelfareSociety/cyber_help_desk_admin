@@ -17,6 +17,8 @@ const PLACEMENTS = [
   { value: "PROTECTED_CALLS", label: "Protected Calls" },
   { value: "WHO_WE_ARE", label: "Who We Are" },
   { value: "DISTRICT_SAFETY", label: "District Safety" },
+  { value: "LIVE_TESTS", label: "Live Tests" },
+  { value: "SAFE_SEARCH", label: "Safe Search" },
 ];
 
 const emptyForm = {

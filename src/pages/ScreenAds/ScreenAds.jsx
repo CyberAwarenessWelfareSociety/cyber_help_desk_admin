@@ -16,6 +16,8 @@ const SCREENS = [
   { value: "COURSES", label: "Courses" },
   { value: "WHO_WE_ARE", label: "Who We Are" },
   { value: "DISTRICT_SAFETY", label: "District Safety" },
+  { value: "LIVE_TESTS", label: "Live Tests" },
+  { value: "SAFE_SEARCH", label: "Safe Search" },
 ];
 
 const emptyForm = {
@@ -251,7 +253,7 @@ const ScreenAds = () => {
           <p className={styles.subtitle}>
             Crop a big banner at 1080 × 360 or a smaller banner at 1080 × 180, add the
             link opened on tap, and choose Home, Social media, Protected calls, Courses,
-            or Who We Are. Enabled ads show to every role on those screens.
+            Who We Are, or Live Tests. Enabled ads show to every role on those screens.
           </p>
         </div>
         <button className={styles.addButton} type="button" onClick={openCreate}>
