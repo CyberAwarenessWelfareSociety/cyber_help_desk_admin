@@ -3,13 +3,17 @@ import toast from "react-hot-toast";
 import api from "../../Utils/api";
 import styles from "./HomeAds.module.css";
 
-const OWN_AD_PAGE = "HOME_COMMUNITY_HELP";
+const HOME_PAGE = "HOME";
+const SUBSCRIPTION_ROUTE = "/subscription-plan";
+const HOME_LEGACY_PAGES = new Set([
+  "HOME_COMMUNITY_HELP",
+  "HOME_CONTENT_TAKEDOWN",
+  "HOME_MISSING_SEARCH",
+  "HOME_BOTTOM",
+]);
 
 const PLACEMENTS = [
-  { value: "HOME_COMMUNITY_HELP", label: "Home · below Community Help (your own ad)" },
-  { value: "HOME_CONTENT_TAKEDOWN", label: "Home · below Content Takedown" },
-  { value: "HOME_MISSING_SEARCH", label: "Home · below Missing Search" },
-  { value: "HOME_BOTTOM", label: "Home · bottom of the page" },
+  { value: HOME_PAGE, label: "Home" },
   { value: "COURSES", label: "Courses" },
   { value: "LIBRARY", label: "Library" },
   { value: "GALLERY", label: "Gallery" },
@@ -23,7 +27,7 @@ const PLACEMENTS = [
 
 const emptyForm = {
   source: "IMAGE",
-  pages: ["HOME_COMMUNITY_HELP"],
+  pages: [HOME_PAGE],
   title: "",
   body: "",
   image: null,
@@ -41,15 +45,22 @@ const emptyForm = {
   display_order: 1,
 };
 
-const placementLabel = (value) =>
-  PLACEMENTS.find((item) => item.value === value)?.label || value;
+const normalizePage = (value) => (HOME_LEGACY_PAGES.has(value) ? HOME_PAGE : value);
 
-const adPages = (ad) =>
-  Array.isArray(ad?.pages) && ad.pages.length
-    ? ad.pages
-    : ad?.placement
-      ? [ad.placement]
-      : [];
+const placementLabel = (value) => {
+  const normalized = normalizePage(value);
+  return PLACEMENTS.find((item) => item.value === normalized)?.label || value;
+};
+
+const adPages = (ad) => {
+  const raw =
+    Array.isArray(ad?.pages) && ad.pages.length
+      ? ad.pages
+      : ad?.placement
+        ? [ad.placement]
+        : [];
+  return [...new Set(raw.map(normalizePage))];
+};
 
 const imageUrlFromUpload = (data) =>
   data?.files?.[0]?.url ||
@@ -86,10 +97,12 @@ const HomeAds = () => {
   };
 
   const openEdit = (ad) => {
+    const source = ad.source || "IMAGE";
+    const normalizedPages = adPages(ad);
     setEditing(ad);
     setForm({
-      source: ad.source || "IMAGE",
-      pages: adPages(ad),
+      source,
+      pages: normalizedPages.length ? normalizedPages : [HOME_PAGE],
       title: ad.title || "",
       body: ad.body || "",
       image: null,
@@ -98,8 +111,8 @@ const HomeAds = () => {
       icon: null,
       icon_url: ad.icon_url || "",
       iconPreview: "",
-      link: ad.link || "",
-      button_label: ad.button_label || "Visit",
+      link: source === "SUBSCRIPTION" ? SUBSCRIPTION_ROUTE : ad.link || "",
+      button_label: ad.button_label || (source === "SUBSCRIPTION" ? "Subscribe" : "Visit"),
       ad_unit_name: ad.ad_unit_name || "",
       ad_unit_id: ad.ad_unit_id || "",
       ad_format: "NATIVE_ADVANCED",
@@ -126,10 +139,11 @@ const HomeAds = () => {
     try {
       let image_url = form.image_url;
       let icon_url = form.icon_url;
-      if ((form.source === "IMAGE" || form.source === "APP") && form.image) {
+      const isPromo = form.source === "APP" || form.source === "SUBSCRIPTION";
+      if ((form.source === "IMAGE" || isPromo) && form.image) {
         image_url = await uploadImage(form.image);
       }
-      if (form.source === "APP" && form.icon) {
+      if (isPromo && form.icon) {
         icon_url = await uploadImage(form.icon);
       }
       if (form.source === "IMAGE" && !image_url) {
@@ -144,8 +158,16 @@ const HomeAds = () => {
         toast.error("Visit link must start with http:// or https://");
         return;
       }
-      if (form.source === "APP" && !icon_url && !image_url) {
-        toast.error("Upload an app icon or a banner");
+      if (form.source === "SUBSCRIPTION" && !form.title.trim()) {
+        toast.error("Enter the subscription title");
+        return;
+      }
+      if (isPromo && !icon_url && !image_url) {
+        toast.error(
+          form.source === "SUBSCRIPTION"
+            ? "Upload an icon or a banner"
+            : "Upload an app icon or a banner",
+        );
         return;
       }
       if (!form.pages.length) {
@@ -160,8 +182,9 @@ const HomeAds = () => {
         body: form.body,
         image_url,
         icon_url,
-        link: form.link,
-        button_label: form.button_label || "Visit",
+        link: form.source === "SUBSCRIPTION" ? SUBSCRIPTION_ROUTE : form.link,
+        button_label:
+          form.button_label || (form.source === "SUBSCRIPTION" ? "Subscribe" : "Visit"),
         ad_unit_name: form.ad_unit_name,
         ad_unit_id: form.ad_unit_id,
         ad_format: "NATIVE_ADVANCED",
@@ -200,22 +223,36 @@ const HomeAds = () => {
       const selected = current.pages.includes(value)
         ? current.pages.filter((page) => page !== value)
         : [...current.pages, value];
-      if (value === OWN_AD_PAGE && !current.pages.includes(value) && current.source === "GOOGLE") {
-        return { ...current, source: "IMAGE", pages: selected };
-      }
       return { ...current, pages: selected };
     });
   };
 
   const changeSource = (source) => {
-    setForm((current) => ({
-      ...current,
-      source,
-      pages:
-        source === "GOOGLE"
-          ? current.pages.filter((page) => page !== OWN_AD_PAGE)
-          : current.pages,
-    }));
+    setForm((current) => {
+      if (source === "SUBSCRIPTION") {
+        return {
+          ...current,
+          source,
+          link: SUBSCRIPTION_ROUTE,
+          button_label:
+            !current.button_label || current.button_label === "Visit"
+              ? "Subscribe"
+              : current.button_label,
+        };
+      }
+      if (current.source === "SUBSCRIPTION") {
+        return {
+          ...current,
+          source,
+          link: current.link === SUBSCRIPTION_ROUTE ? "" : current.link,
+          button_label:
+            !current.button_label || current.button_label === "Subscribe"
+              ? "Visit"
+              : current.button_label,
+        };
+      }
+      return { ...current, source };
+    });
   };
 
   const pickFile = (fileKey, previewKey) => (event) => {
@@ -242,10 +279,9 @@ const HomeAds = () => {
         <div>
           <h2 className={styles.title}>Home screen ads</h2>
           <p className={styles.subtitle}>
-            Below Community Help shows your uploaded image or an app you promote.
-            Google native ads go on the other pages, including below Content Takedown.
-            An app promo uses the same card shape as a Google native ad, with your
-            own Visit button. Page order is the swipe order. Every role sees the active ads.
+            Home is selected automatically for new ads. Each Home section shows either a
+            custom ad (image, app promo, or in-app subscription promo) or a Google native
+            ad—never both together. Page order is the swipe order. Every role sees the active ads.
           </p>
         </div>
         <button className={styles.addButton} type="button" onClick={openCreate}>
@@ -272,7 +308,7 @@ const HomeAds = () => {
           {visibleAds.map((ad) => (
             <article key={ad.id} className={styles.card}>
               <div className={styles.preview}>
-                {ad.source === "APP" ? (
+                {ad.source === "APP" || ad.source === "SUBSCRIPTION" ? (
                   <div className={styles.promoPreview}>
                     {ad.icon_url ? (
                       <img className={styles.promoIcon} src={ad.icon_url} alt="" />
@@ -280,10 +316,17 @@ const HomeAds = () => {
                       <div className={styles.promoIcon} />
                     )}
                     <div className={styles.promoCopy}>
-                      <div className={styles.promoTitle}>{ad.title || "App"}</div>
-                      <div className={styles.muted}>{ad.body || "App promo"}</div>
+                      <div className={styles.promoTitle}>
+                        {ad.title || (ad.source === "SUBSCRIPTION" ? "Subscription" : "App")}
+                      </div>
+                      <div className={styles.muted}>
+                        {ad.body ||
+                          (ad.source === "SUBSCRIPTION" ? "In-app subscription promo" : "App promo")}
+                      </div>
                     </div>
-                    <span className={styles.promoVisit}>{ad.button_label || "Visit"}</span>
+                    <span className={styles.promoVisit}>
+                      {ad.button_label || (ad.source === "SUBSCRIPTION" ? "Subscribe" : "Visit")}
+                    </span>
                   </div>
                 ) : ad.source === "IMAGE" && ad.image_url ? (
                   <img src={ad.image_url} alt={ad.title || "Home ad"} />
@@ -301,9 +344,11 @@ const HomeAds = () => {
                 <div className={styles.muted}>
                   {ad.source === "GOOGLE"
                     ? ad.ad_unit_id
-                    : ad.source === "APP"
-                      ? `${ad.button_label || "Visit"} · ${ad.link || "No visit link"}`
-                      : ad.link || "No click link"}
+                    : ad.source === "SUBSCRIPTION"
+                      ? `${ad.button_label || "Subscribe"} · In-app → ${SUBSCRIPTION_ROUTE}`
+                      : ad.source === "APP"
+                        ? `${ad.button_label || "Visit"} · ${ad.link || "No visit link"}`
+                        : ad.link || "No click link"}
                 </div>
                 <div className={styles.muted}>
                   {ad.is_active === false ? "Hidden from the app" : "Showing in the app"} · page {ad.display_order}
@@ -350,16 +395,27 @@ const HomeAds = () => {
                 >
                   <option value="IMAGE">Your image and link</option>
                   <option value="APP">Promote an app</option>
+                  <option value="SUBSCRIPTION">Promote in-app subscription</option>
                   <option value="GOOGLE">Google native ad</option>
                 </select>
               </label>
               <label className={styles.field}>
-                {form.source === "APP" ? "App name" : "Label"}
+                {form.source === "APP"
+                  ? "App name"
+                  : form.source === "SUBSCRIPTION"
+                    ? "Headline"
+                    : "Label"}
                 <input
                   value={form.title}
                   maxLength={160}
                   onChange={(event) => setForm({ ...form, title: event.target.value })}
-                  placeholder={form.source === "APP" ? "App name" : "Optional name"}
+                  placeholder={
+                    form.source === "APP"
+                      ? "App name"
+                      : form.source === "SUBSCRIPTION"
+                        ? "Upgrade to Premium"
+                        : "Optional name"
+                  }
                 />
               </label>
               <label className={styles.field}>
@@ -395,7 +451,7 @@ const HomeAds = () => {
                     />
                   </label>
                 </>
-              ) : form.source === "APP" ? (
+              ) : form.source === "APP" || form.source === "SUBSCRIPTION" ? (
                 <>
                   <label className={`${styles.field} ${styles.span3}`}>
                     Short description
@@ -404,11 +460,15 @@ const HomeAds = () => {
                       maxLength={280}
                       rows={2}
                       onChange={(event) => setForm({ ...form, body: event.target.value })}
-                      placeholder="One or two lines about the app"
+                      placeholder={
+                        form.source === "SUBSCRIPTION"
+                          ? "One or two lines about the subscription plan"
+                          : "One or two lines about the app"
+                      }
                     />
                   </label>
                   <label className={styles.field}>
-                    App icon
+                    {form.source === "SUBSCRIPTION" ? "Icon" : "App icon"}
                     <input type="file" accept="image/*" onChange={pickFile("icon", "iconPreview")} />
                     {form.icon_url ? (
                       <span className={styles.muted}>Current icon stays unless you choose a new file.</span>
@@ -420,24 +480,34 @@ const HomeAds = () => {
                     <span className={styles.muted}>Optional. Use an icon, a banner, or both.</span>
                   </label>
                   <label className={styles.field}>
-                    Visit button
+                    {form.source === "SUBSCRIPTION" ? "Button label" : "Visit button"}
                     <input
                       value={form.button_label}
                       maxLength={24}
                       onChange={(event) =>
                         setForm({ ...form, button_label: event.target.value })
                       }
-                      placeholder="Visit"
+                      placeholder={form.source === "SUBSCRIPTION" ? "Subscribe" : "Visit"}
                     />
                   </label>
-                  <label className={`${styles.field} ${styles.span3}`}>
-                    Visit link
-                    <input
-                      value={form.link}
-                      onChange={(event) => setForm({ ...form, link: event.target.value })}
-                      placeholder="https://"
-                    />
-                  </label>
+                  {form.source === "SUBSCRIPTION" ? (
+                    <label className={`${styles.field} ${styles.span3}`}>
+                      In-app redirect
+                      <input value={SUBSCRIPTION_ROUTE} readOnly disabled />
+                      <span className={styles.muted}>
+                        Automatically opens subscription-plan.tsx inside the app.
+                      </span>
+                    </label>
+                  ) : (
+                    <label className={`${styles.field} ${styles.span3}`}>
+                      Visit link
+                      <input
+                        value={form.link}
+                        onChange={(event) => setForm({ ...form, link: event.target.value })}
+                        placeholder="https://"
+                      />
+                    </label>
+                  )}
                   <div className={`${styles.liveCard} ${styles.span3}`}>
                     {form.imagePreview || form.image_url ? (
                       <img
@@ -457,16 +527,23 @@ const HomeAds = () => {
                         <div className={styles.promoIcon} />
                       )}
                       <div className={styles.promoCopy}>
-                        <div className={styles.promoTitle}>{form.title || "App name"}</div>
+                        <div className={styles.promoTitle}>
+                          {form.title ||
+                            (form.source === "SUBSCRIPTION" ? "Upgrade to Premium" : "App name")}
+                        </div>
                         {form.body ? <div className={styles.muted}>{form.body}</div> : null}
                         <span className={styles.adPill}>Ad</span>
                       </div>
-                      <span className={styles.promoVisit}>{form.button_label || "Visit"}</span>
+                      <span className={styles.promoVisit}>
+                        {form.button_label ||
+                          (form.source === "SUBSCRIPTION" ? "Subscribe" : "Visit")}
+                      </span>
                     </div>
                   </div>
                   <p className={`${styles.note} ${styles.span3}`}>
-                    The Visit button opens the link. This card rotates with Google native ads
-                    and can also sit below Community Help.
+                    {form.source === "SUBSCRIPTION"
+                      ? `Tapping the button opens ${SUBSCRIPTION_ROUTE} directly inside the app.`
+                      : "The Visit button opens the link. Each Home section shows either a custom ad or a Google native ad, never both together."}
                   </p>
                 </>
               ) : (
@@ -496,8 +573,9 @@ const HomeAds = () => {
                     </select>
                   </label>
                   <p className={`${styles.note} ${styles.span3}`}>
-                    Google ads are not shown below Community Help. Use a Native advanced unit from AdMob.
-                    The app draws the icon, image, headline, text, and button. A Banner unit will not fill.
+                    Use a Native advanced unit from AdMob. The app draws the icon, image, headline,
+                    text, and button. A Banner unit will not fill. On Home, a section shows either
+                    a Google ad or a custom ad—never both together.
                   </p>
                 </>
               )}
