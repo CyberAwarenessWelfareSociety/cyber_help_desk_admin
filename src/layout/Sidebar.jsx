@@ -24,6 +24,7 @@ import {
   MdOutlineForum,
   MdOutlineShield,
   MdOutlineFaceRetouchingNatural,
+  MdOutlineVideoLibrary,
 } from "react-icons/md";
 import { NavLink } from "react-router-dom";
 import toast from "react-hot-toast";
@@ -260,6 +261,16 @@ export function Sidebar({ collapsed, setCollapsed }) {
           icon: <MdAttachMoney />,
           label: "Vendor Payment",
           path: "/vandor-payment",
+        },
+      ],
+    },
+    {
+      title: "Support",
+      items: [
+        {
+          icon: <MdOutlineVideoLibrary />,
+          label: "Support Videos",
+          path: "/support",
         },
       ],
     },

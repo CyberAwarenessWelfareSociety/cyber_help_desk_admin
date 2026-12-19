@@ -35,6 +35,7 @@ const ADMIN_PATHS = [
     "/banners",
     "/home-ads",
     "/screen-ads",
+    "/support",
     "/announcement",
     "/payments",
     "/vandor-out-standing",
