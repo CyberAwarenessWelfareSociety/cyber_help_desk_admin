@@ -14,16 +14,17 @@ const HOME_LEGACY_PAGES = new Set([
 
 const PLACEMENTS = [
   { value: HOME_PAGE, label: "Home" },
-  { value: "COURSES", label: "Courses" },
+  { value: "PROTECTED_CALLS", label: "Protected Calls" },
   { value: "LIBRARY", label: "Library" },
   { value: "GALLERY", label: "Gallery" },
+  { value: "COURSES", label: "Courses" },
   { value: "CONTACTS", label: "Contacts" },
-  { value: "PROTECTED_CALLS", label: "Protected Calls" },
   { value: "WHO_WE_ARE", label: "Who We Are" },
+  { value: "SAFE_SEARCH", label: "Safe Search" },
   { value: "DISTRICT_SAFETY", label: "District Safety" },
   { value: "LIVE_TESTS", label: "Live Tests" },
-  { value: "SAFE_SEARCH", label: "Safe Search" },
 ];
+const ALL_PLACEMENT_VALUES = PLACEMENTS.map((item) => item.value);
 
 const emptyForm = {
   source: "IMAGE",
@@ -102,7 +103,12 @@ const HomeAds = () => {
     setEditing(ad);
     setForm({
       source,
-      pages: normalizedPages.length ? normalizedPages : [HOME_PAGE],
+      pages:
+        source === "SUBSCRIPTION"
+          ? [...ALL_PLACEMENT_VALUES]
+          : normalizedPages.length
+            ? normalizedPages
+            : [HOME_PAGE],
       title: ad.title || "",
       body: ad.body || "",
       image: null,
@@ -233,6 +239,7 @@ const HomeAds = () => {
         return {
           ...current,
           source,
+          pages: [...ALL_PLACEMENT_VALUES],
           link: SUBSCRIPTION_ROUTE,
           button_label:
             !current.button_label || current.button_label === "Visit"
@@ -244,6 +251,7 @@ const HomeAds = () => {
         return {
           ...current,
           source,
+          pages: [HOME_PAGE],
           link: current.link === SUBSCRIPTION_ROUTE ? "" : current.link,
           button_label:
             !current.button_label || current.button_label === "Subscribe"
@@ -378,13 +386,23 @@ const HomeAds = () => {
                   <label key={item.value} className={styles.pageOption}>
                     <input
                       type="checkbox"
-                      checked={form.pages.includes(item.value)}
+                      checked={
+                        form.source === "SUBSCRIPTION" ||
+                        form.pages.includes(item.value)
+                      }
+                      disabled={form.source === "SUBSCRIPTION"}
                       onChange={() => togglePage(item.value)}
                     />
                     <span>{item.label}</span>
                   </label>
                 ))}
               </div>
+              {form.source === "SUBSCRIPTION" ? (
+                <p className={styles.note}>
+                  In-app subscription promos automatically show across all pages above, mixed
+                  randomly with custom and Google ads without repeating.
+                </p>
+              ) : null}
             </fieldset>
             <div className={styles.formGrid}>
               <label className={styles.field}>
